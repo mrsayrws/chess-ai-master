@@ -1,0 +1,194 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess AI Master â€” Stockfish 19 for Chess.com</title>
+  <meta name="description" content="Chess AI Master is a browser extension that runs Stockfish 19 NNUE locally on Chess.com with live arrows, coach, threat radar, and safe legal-move auto play. Designed by the Egyptian mrsayrws.">
+  <meta property="og:title" content="Chess AI Master v5.1">
+  <meta property="og:description" content="Stockfish 19 NNUE on Chess.com. Every move proven legal. Never freezes.">
+  <meta property="og:image" content="https://mrsayrws.github.io/chess-ai-master/images/banner.svg">
+  <link rel="icon" href="images/icon.png">
+  <style>
+    :root {
+      --bg: #0f1410;
+      --bg2: #171d14;
+      --card: #1d231a;
+      --line: #33402b;
+      --text: #eef3e8;
+      --muted: #aab79d;
+      --green: #81b64c;
+      --green2: #a6d86a;
+      --gold: #e6c36a;
+      --cream: #f5f1e6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Georgia, Arial, sans-serif; color: var(--text); background: radial-gradient(1200px 500px at 20% -10%, #2a3a1f 0%, transparent 60%), linear-gradient(180deg, #0d120d 0%, var(--bg) 100%); line-height: 1.55; }
+    a { color: #9fd3ff; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    .nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand .pawn { width: 44px; height: 44px; display: grid; place-items: center; background: #22301a; border: 1px solid #56703d; border-radius: 12px; color: var(--cream); font-size: 28px; }
+    .brand small { color: var(--muted); font-size: 14px; font-weight: 600; margin-left: 6px; }
+    .nav-links { display: flex; gap: 14px; flex-wrap: wrap; }
+    .nav-links a { color: var(--text); text-decoration: none; padding: 10px 14px; border-radius: 10px; border: 1px solid transparent; }
+    .nav-links a:hover { border-color: var(--line); background: #1a2117; }
+    .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: center; padding: 28px 0 24px; }
+    .eyebrow { display: inline-block; color: #dcebc8; background: #22301a; border: 1px solid #4e6938; padding: 8px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; letter-spacing: 0.3px; }
+    h1 { font-size: clamp(40px, 6vw, 72px); line-height: 1.02; margin: 18px 0 14px; font-family: Georgia, "Times New Roman", serif; }
+    h1 .gold { color: var(--gold); }
+    .lead { font-size: 20px; color: #d8e4cd; max-width: 720px; margin: 0 0 22px; }
+    .cta { display: flex; gap: 14px; flex-wrap: wrap; margin: 22px 0 18px; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 12px; text-decoration: none; font-weight: 800; border: 1px solid transparent; transition: transform .08s ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.primary { background: var(--green); color: #16210d; }
+    .btn.secondary { background: #232a20; color: var(--text); border-color: #43523a; }
+    .meta { color: var(--muted); font-size: 14px; }
+    .meta strong { color: #e8efdf; }
+    .hero-card { background: linear-gradient(180deg, #20281d, #171c15); border: 1px solid var(--line); border-radius: 20px; padding: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .hero-card img, .shot img { width: 100%; height: auto; display: block; border-radius: 12px; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .badge { padding: 8px 12px; border-radius: 999px; background: #1a2118; border: 1px solid #3a4a32; color: #dce8d0; font-size: 13px; font-weight: 700; }
+    section { padding: 34px 0; }
+    .section-title { font-size: 34px; margin: 0 0 10px; font-family: Georgia, "Times New Roman", serif; }
+    .section-sub { color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+    .card h3 { margin: 0 0 8px; font-size: 20px; }
+    .card p { margin: 0; color: #cfdbc3; }
+    .icon { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: #26331f; color: var(--green2); font-size: 22px; margin-bottom: 14px; border: 1px solid #456035; }
+    .shots { display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 18px; align-items: start; }
+    .shot { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .shot .cap { color: var(--muted); font-size: 14px; margin-top: 10px; }
+    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .steps ol { margin: 0; padding-left: 20px; color: #d7e4ca; }
+    .steps li { margin: 10px 0; }
+    code, pre { font-family: Consolas, "SFMono-Regular", monospace; }
+    pre { background: #121611; border: 1px solid #34402d; color: #dce8d0; padding: 16px; border-radius: 12px; overflow: auto; margin: 0; }
+    .note { background: #2a2112; border: 1px solid #7a5a24; color: #f5e6bf; padding: 16px 18px; border-radius: 12px; }
+    .credit { display: flex; gap: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: linear-gradient(90deg, #1f291a, #2a2314); border: 1px solid #5a6a3a; padding: 24px; border-radius: 18px; }
+    .credit h3 { margin: 0 0 6px; font-size: 28px; font-family: Georgia, serif; }
+    .credit p { margin: 0; color: #dce7cf; }
+    .sig { font-size: 20px; font-weight: 800; color: var(--gold); }
+    .footer { padding: 30px 0 50px; color: var(--muted); font-size: 14px; }
+    .footer a { color: #cfe3c0; }
+    @media (max-width: 960px) { .hero, .shots, .install, .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <div class="brand"><div class="pawn">â™Ÿ</div> Chess AI Master <small>v5.1</small></div>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/mrsayrws/chess-ai-master" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <span class="eyebrow">STOCKFISH 19 NNUE â€¢ LOCAL â€¢ MV3</span>
+        <h1>Play smarter on Chess.com.<br><span class="gold">Never freeze. Never blunder illegally.</span></h1>
+        <p class="lead">Chess AI Master runs <strong>Stockfish 19 NNUE</strong> right inside your browser for Chess.com. It reads the live board, shows the best move with arrows, coaches your play, and can auto-play fast &mdash; while proving every move is legal before it touches the board.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/mrsayrws/chess-ai-master/releases/latest" target="_blank" rel="noopener">Download Release</a>
+          <a class="btn secondary" href="https://github.com/mrsayrws/chess-ai-master" target="_blank" rel="noopener">View Source on GitHub</a>
+        </div>
+        <div class="meta"><strong>Free &amp; open source.</strong> Works on Chrome / Edge / Brave (Manifest V3). For analysis and unrated games only.</div>
+        <div class="badges">
+          <span class="badge">Stockfish 19 NNUE</span>
+          <span class="badge">Built-in Opening Book</span>
+          <span class="badge">Coach + Threat Radar</span>
+          <span class="badge">Precompute</span>
+          <span class="badge">Anti-freeze Watchdog</span>
+        </div>
+      </div>
+      <div class="hero-card">
+        <img src="images/banner.svg" alt="Chess AI Master banner showing Stockfish 19 analysis on a chess board">
+      </div>
+    </header>
+
+    <section id="features">
+      <h2 class="section-title">Built to be strong, fast, and safe</h2>
+      <p class="section-sub">The engine is powerful, but the rules core is the real boss: no empty move, no illegal move, no hanging search.</p>
+      <div class="grid">
+        <div class="card"><div class="icon">â™ž</div><h3>Stockfish 19 NNUE</h3><p>Real Stockfish 19 (Lite bundled, Full NNUE optional) runs locally in WebAssembly. MultiPV lines, configurable depth/movetime, and strength-first time use.</p></div>
+        <div class="card"><div class="icon">ðŸ“–</div><h3>Verified Opening Book</h3><p>44 trusted opening lines (308 positions) played instantly. Every book move is checked by the rules core and by Chess.com legal moves before it is played.</p></div>
+        <div class="card"><div class="icon">ðŸ›¡</div><h3>Every Move Proven Legal</h3><p>A built-in perft-verified rules engine validates every candidate move, verifies board change, and falls back to a safe legal move if anything goes wrong.</p></div>
+        <div class="card"><div class="icon">âš¡</div><h3>Never Freezes</h3><p>Watchdog, hard timeout, stall stop, worker restart, and a rescue path that always plays a safe legal move. A slow search is never killed early.</p></div>
+        <div class="card"><div class="icon">ðŸ§ </div><h3>Coach + Threat Radar</h3><p>Grades moves (Best / Inaccuracy / Mistake / Blunder), shows hanging pieces, and explains the position in a clear insight bar.</p></div>
+        <div class="card"><div class="icon">ðŸŽ¯</div><h3>Precompute on Opponent Time</h3><p>Thinks during the opponent's turn and plays the prepared reply instantly when the predicted move happens. Fast and strong.</p></div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <h2 class="section-title">App screenshots</h2>
+      <p class="section-sub">A clean in-page panel, live arrows, and a quick popup for control.</p>
+      <div class="shots">
+        <div class="shot">
+          <img src="images/panel.svg" alt="Chess AI Master panel showing eval bar, best move, coach insight, top lines and toggles">
+          <div class="cap">Main panel: eval bar, best move, PV lines, coach, move log, and safety toggles.</div>
+        </div>
+        <div class="shot">
+          <img src="images/popup.svg" alt="Chess AI Master popup showing best move and quick controls">
+          <div class="cap">Popup: quick status, best move, and one-click controls.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title">Install</h2>
+      <p class="section-sub">Install unpacked in a minute, or download the release ZIP.</p>
+      <div class="install">
+        <div class="card steps">
+          <h3>Chrome / Edge / Brave</h3>
+          <ol>
+            <li>Download the latest release (or clone the repo).</li>
+            <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>).</li>
+            <li>Enable <strong>Developer mode</strong>.</li>
+            <li>Click <strong>Load unpacked</strong> and select the folder containing <code>manifest.json</code>.</li>
+            <li>Open a game on <a href="https://www.chess.com/play/online" target="_blank" rel="noopener">Chess.com</a> and press <code>Ctrl+Shift+X</code>.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h3>For maximum strength</h3>
+<pre>Preset        â†’ Max
+Engine        â†’ Stockfish 19 full NNUE
+MultiPV       â†’ 3
+Precompute    â†’ On
+Strength firstâ†’ On
+Clock aware   â†’ On
+Limit Elo     â†’ Off</pre>
+          <p style="margin-top:14px;color:#cfdbc3;">The Full NNUE engine file (<code>stockfish-19-single.wasm</code>) is provided as a release asset because of its size. The Lite engine is bundled and works out of the box.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="note">
+        <strong>Fair play notice:</strong> This project is for analysis, learning, and unrated games. Real-time engine assistance / auto-play is considered cheating in rated or competitive chess and can get accounts closed. Not affiliated with Chess.com.
+      </div>
+    </section>
+
+    <section>
+      <div class="credit">
+        <div>
+          <h3>Designed by the Egyptian</h3>
+          <p>Built with pride by <span class="sig">MR Sayrws</span> â€” the Egyptian developer behind Chess AI Master.</p>
+        </div>
+        <div>
+          <a class="btn primary" href="https://github.com/mrsayrws" target="_blank" rel="noopener">github.com/mrsayrws</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>Chess AI Master v5.1.0 Â· <a href="https://github.com/mrsayrws/chess-ai-master">Source</a> Â· <a href="https://github.com/mrsayrws/chess-ai-master/releases">Releases</a> Â· <a href="https://github.com/mrsayrws/chess-ai-master/blob/main/LICENSE">License</a></div>
+      <div style="margin-top:8px;">Made for Chess.com analysis. Stockfish is a trademark of the Stockfish project.</div>
+    </footer>
+  </div>
+</body>
+</html>
+

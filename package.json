@@ -1,13 +1,13 @@
 {
   "name": "chess-ai-master",
-  "version": "2.0.0",
-  "description": "The most advanced chess analysis engine - IQ: 9,000,000",
-  "main": "popup/popup.js",
+  "version": "5.1.0",
+  "description": "Stockfish 19 NNUE analysis and auto-play for Chess.com, with verified legal moves.",
+  "main": "scripts/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "lint": "echo \"Linting...\" && exit 0"
+    "test": "node scripts/__perft_test.js",
+    "check": "node --check scripts/chess.js && node --check scripts/book.js && node --check scripts/engine.js && node --check scripts/page.js && node --check scripts/main.js && node --check scripts/background.js && node --check popup/popup.js",
+    "verify": "npm run check && npm test"
   },
-    
   "repository": {
     "type": "git",
     "url": "git+https://github.com/MR-golem/chesscheat.git"
@@ -18,9 +18,6 @@
     "url": "https://github.com/MR-golem/chesscheat/issues"
   },
   "homepage": "https://github.com/MR-golem/chesscheat#readme",
-  "dependencies": {
-    "stockfish.wasm": "^0.10.0"
-  },
   "keywords": [
     "chess",
     "analysis",
@@ -28,6 +25,9 @@
     "engine",
     "chess.com",
     "ai",
-    "chess-engine"
+    "chess-engine",
+    "nnue",
+    "wasm"
   ]
 }
+

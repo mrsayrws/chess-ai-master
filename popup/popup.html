@@ -5,346 +5,208 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess AI Master</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
+    :root {
+      --bg: #0b0e19;
+      --card: rgba(255, 255, 255, 0.045);
+      --line: rgba(255, 255, 255, 0.09);
+      --txt: #e8ecf8;
+      --muted: #8b93ab;
+      --acc: #6d7cff;
+      --good: #22e39a;
+      --warn: #ffb020;
+      --bad: #ff5b6e;
     }
-
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      width: 380px;
-      min-height: 500px;
-      background: linear-gradient(135deg, #0a0a1a, #1a1a3a);
-      font-family: 'Inter', system-ui, sans-serif;
-      color: #fff;
+      width: 364px;
+      background: radial-gradient(120% 100% at 50% 0%, #1a2140 0%, #0b0e19 55%, #070911 100%);
+      color: var(--txt);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
       overflow-x: hidden;
     }
+    .hdr { display: flex; align-items: center; gap: 10px; padding: 14px 16px 12px; }
+    .logo { font-size: 30px; line-height: 1; filter: drop-shadow(0 0 12px rgba(109,124,255,.6)); }
+    .title { font-size: 15px; font-weight: 800; letter-spacing: .2px; }
+    .ver { font-size: 9px; font-weight: 700; color: #9aa4ff; background: rgba(109,124,255,.16); border-radius: 5px; padding: 1px 5px; margin-left: 4px; vertical-align: 1px; }
+    .sub { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #556; }
+    .dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+    .dot.busy { background: var(--warn); box-shadow: 0 0 8px var(--warn); animation: pulse 1s infinite; }
+    .dot.err { background: var(--bad); box-shadow: 0 0 8px var(--bad); }
+    @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
 
-    .header {
-      padding: 24px;
-      background: linear-gradient(135deg, rgba(100, 100, 255, 0.2), rgba(50, 50, 200, 0.1));
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      text-align: center;
+    .body { padding: 0 16px 14px; }
+
+    .live {
+      background: linear-gradient(150deg, rgba(34,227,154,.10), rgba(34,227,154,.03));
+      border: 1px solid rgba(34,227,154,.22);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+    }
+    .live-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .live-lbl { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .live-turn { font-size: 10.5px; color: var(--muted); }
+    .best { font-family: ui-monospace, Consolas, monospace; font-size: 26px; font-weight: 800; color: var(--good); line-height: 1.1; }
+    .best-uci { font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; color: #6d7590; }
+    .live-row { display: flex; gap: 8px; margin-top: 9px; }
+    .pill { flex: 1; background: rgba(0,0,0,.25); border-radius: 8px; padding: 6px 8px; text-align: center; }
+    .pill .k { font-size: 8.5px; letter-spacing: .8px; text-transform: uppercase; color: #6d7590; }
+    .pill .v { font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 700; margin-top: 1px; }
+    .v.pos { color: var(--good); } .v.neg { color: var(--bad); } .v.mate { color: var(--warn); }
+    .insight {
+      display: none; margin-top: 8px; padding: 5px 8px; border-radius: 7px; font-size: 10px; line-height: 1.45;
+      color: #c3caff; background: rgba(109,124,255,.1); border: 1px solid rgba(109,124,255,.25);
+    }
+    .insight.show { display: block; }
+    .insight.warn { color: #ffb3bb; background: rgba(255,91,110,.1); border-color: rgba(255,91,110,.3); }
+    .insight.good { color: #8ff2c9; background: rgba(34,227,154,.09); border-color: rgba(34,227,154,.25); }
+
+    .sect { margin-bottom: 10px; }
+    .sect-lbl { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: #5f677f; margin-bottom: 6px; }
+
+    .chips { display: flex; gap: 5px; }
+    .chips button {
+      flex: 1; padding: 7px 0; font-size: 10.5px; font-weight: 600; color: #9aa3bd;
+      background: var(--card); border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+      font-family: inherit; transition: .15s;
+    }
+    .chips button:hover { color: #fff; background: rgba(255,255,255,.09); }
+    .chips button.on { color: #fff; background: linear-gradient(135deg, #5a68ff, #7a5cff); border-color: transparent; }
+
+    .actions { display: flex; gap: 6px; margin-bottom: 12px; }
+    .actions button {
+      flex: 1; padding: 9px 0; border-radius: 9px; border: none; cursor: pointer;
+      font-size: 11.5px; font-weight: 700; font-family: inherit; transition: .15s;
+    }
+    .btn-primary { background: linear-gradient(135deg, #5a68ff, #7a5cff); color: #fff; }
+    .btn-auto { background: rgba(255,255,255,.06); color: #9aa3bd; border: 1px solid var(--line) !important; }
+    .btn-auto.on { background: linear-gradient(135deg, #22e39a, #12a874); color: #04231a; border-color: transparent !important; box-shadow: 0 0 16px rgba(34,227,154,.3); }
+    .btn-ghost { background: rgba(255,255,255,.06); color: #b9c1d6; border: 1px solid var(--line) !important; }
+    .actions button:hover { filter: brightness(1.1); }
+
+    .row { display: flex; justify-content: space-between; font-size: 10.5px; color: #9aa3bd; margin-bottom: 3px; }
+    .row b { color: var(--txt); font-weight: 600; }
+    input[type=range] {
+      width: 100%; height: 4px; -webkit-appearance: none; appearance: none;
+      background: rgba(255,255,255,.11); border-radius: 3px; outline: none; margin-bottom: 12px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+      background: var(--acc); cursor: pointer; box-shadow: 0 0 0 3px rgba(109,124,255,.2);
     }
 
-    .logo {
-      font-size: 48px;
-      margin-bottom: 12px;
-      filter: drop-shadow(0 0 20px rgba(100, 100, 255, 0.5));
-    }
+    .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-bottom: 12px; }
+    .toggles label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #b9c1d6; cursor: pointer; }
+    .toggles input { accent-color: var(--acc); width: 13px; height: 13px; cursor: pointer; }
 
-    .title {
-      font-size: 22px;
-      font-weight: 800;
-      background: linear-gradient(135deg, #fff, #a0a0ff);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 4px;
-    }
+    .stats { display: flex; gap: 6px; margin-bottom: 12px; }
+    .stat { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 7px 0; text-align: center; }
+    .stat .n { font-size: 15px; font-weight: 800; color: var(--good); }
+    .stat .l { font-size: 8.5px; text-transform: uppercase; letter-spacing: .8px; color: #5f677f; }
 
-    .subtitle {
-      font-size: 13px;
-      color: #ff6b6b;
-      font-weight: 600;
-      letter-spacing: 2px;
-    }
+    .links { display: flex; gap: 6px; margin-bottom: 12px; }
+    .links button { flex: 1; padding: 8px 0; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: #b9c1d6; font-size: 10.5px; font-weight: 600; font-family: inherit; cursor: pointer; }
+    .links button:hover { background: rgba(255,255,255,.09); color: #fff; }
 
-    .version {
-      font-size: 11px;
-      color: #666;
-      margin-top: 8px;
-    }
-
-    .content {
-      padding: 20px;
-    }
-
-    .feature-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .feature-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 12px;
-      padding: 16px;
-      text-align: center;
-      transition: all 0.3s;
-    }
-
-    .feature-card:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(100, 100, 255, 0.3);
-      transform: translateY(-2px);
-    }
-
-    .feature-icon {
-      font-size: 28px;
-      margin-bottom: 8px;
-    }
-
-    .feature-name {
-      font-size: 12px;
-      font-weight: 600;
-      color: #ccc;
-    }
-
-    .status-section {
-      background: rgba(0, 255, 136, 0.1);
-      border: 1px solid rgba(0, 255, 136, 0.2);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
-
-    .status-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #00ff88;
-      animation: pulse 1.5s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 10px #00ff88; }
-      50% { opacity: 0.6; box-shadow: 0 0 5px #00ff88; }
-    }
-
-    .status-text {
-      font-size: 14px;
-      font-weight: 600;
-      color: #00ff88;
-    }
-
-    .status-details {
-      font-size: 12px;
-      color: #888;
-      line-height: 1.6;
-    }
-
-    .shortcuts-section {
-      background: rgba(255, 255, 255, 0.02);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
-
-    .shortcuts-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: #888;
-      margin-bottom: 12px;
-    }
-
-    .shortcut-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
-    }
-
-    .shortcut-item:last-child {
-      border-bottom: none;
-    }
-
-    .shortcut-desc {
-      font-size: 12px;
-      color: #aaa;
-    }
-
+    .keys { border-top: 1px solid rgba(255,255,255,.06); padding-top: 9px; }
+    .key { display: flex; justify-content: space-between; font-size: 10px; color: #7c849c; padding: 2px 0; }
     kbd {
-      background: rgba(255, 255, 255, 0.1);
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-family: 'Courier New', monospace;
-      font-size: 11px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #fff;
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1); border-radius: 4px;
+      padding: 0 4px; font-family: ui-monospace, monospace; font-size: 9px; color: #b9c1d6;
     }
-
-    .footer {
-      padding: 16px 20px;
-      text-align: center;
-      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    .notice {
+      display: none; background: rgba(255,176,32,.1); border: 1px solid rgba(255,176,32,.3);
+      color: #ffcf7a; border-radius: 10px; padding: 10px; font-size: 11px; margin-bottom: 10px; line-height: 1.5;
     }
-
-    .footer-text {
-      font-size: 11px;
-      color: #444;
-    }
-
-    .btn-primary {
-      width: 100%;
-      padding: 14px;
-      background: linear-gradient(135deg, #667eea, #764ba2);
-      border: none;
-      border-radius: 12px;
-      color: #fff;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      margin-bottom: 12px;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-    }
-
-    .btn-secondary {
-      width: 100%;
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 10px;
-      color: #aaa;
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-    }
-
-    .stats-row {
-      display: flex;
-      justify-content: space-around;
-      margin-top: 12px;
-    }
-
-    .stat-item {
-      text-align: center;
-    }
-
-    .stat-value {
-      font-size: 18px;
-      font-weight: 700;
-      color: #00ff88;
-    }
-
-    .stat-label {
-      font-size: 10px;
-      color: #666;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
+    .notice.show { display: block; }
+    .foot { text-align: center; font-size: 9.5px; color: #444c63; padding: 0 0 12px; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="logo">&#9818;</div>
-    <div class="title">Chess AI Master</div>
-    <div class="subtitle">IQ: 9,000,000</div>
-    <div class="version">v2.0 - Ultimate Edition</div>
+  <div class="hdr">
+    <div class="logo">&#9822;</div>
+    <div style="flex:1;min-width:0">
+      <div class="title">Chess AI Master <span class="ver">v5.1</span></div>
+      <div class="sub"><span class="dot" id="dot"></span><span id="engine-label">Connecting…</span></div>
+    </div>
   </div>
 
-  <div class="content">
-    <div class="feature-grid">
-      <div class="feature-card">
-        <div class="feature-icon">&#129504;</div>
-        <div class="feature-name">Stockfish Engine</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#127919;</div>
-        <div class="feature-name">Visual Arrows</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#128200;</div>
-        <div class="feature-name">Eval Bar</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#128214;</div>
-        <div class="feature-name">Opening Book</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#9888;</div>
-        <div class="feature-name">Threat Detection</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#128203;</div>
-        <div class="feature-name">Multi-Line</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#9881;</div>
-        <div class="feature-name">Customizable</div>
-      </div>
-      <div class="feature-card">
-        <div class="feature-icon">&#128260;</div>
-        <div class="feature-name">Auto Analyze</div>
-      </div>
+  <div class="body">
+    <div class="notice" id="notice">
+      Open a game on <b>chess.com</b> to connect the assistant. The panel appears on the page.
     </div>
 
-    <div class="status-section">
-      <div class="status-header">
-        <div class="status-dot"></div>
-        <div class="status-text">Engine Ready</div>
-      </div>
-      <div class="status-details">
-        Stockfish WASM engine loaded successfully.<br>
-        Open any Chess.com game to start analyzing.
-        <div class="stats-row">
-          <div class="stat-item">
-            <div class="stat-value" id="games-played">0</div>
-            <div class="stat-label">Games</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="analyses-done">0</div>
-            <div class="stat-label">Analyses</div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-value" id="accuracy">0%</div>
-            <div class="stat-label">Accuracy</div>
-          </div>
+    <div class="live">
+      <div class="live-top">
+        <div>
+          <div class="live-lbl">Best move</div>
+          <div class="best" id="best">—</div>
+          <div class="best-uci" id="best-uci">no position yet</div>
         </div>
+        <div class="live-turn" id="turn">—</div>
+      </div>
+      <div class="live-row">
+        <div class="pill"><div class="k">Eval</div><div class="v" id="eval">0.00</div></div>
+        <div class="pill"><div class="k">Depth</div><div class="v" id="depth">0</div></div>
+        <div class="pill"><div class="k">Mode</div><div class="v" id="mode" style="font-size:11px">—</div></div>
+      </div>
+      <div class="insight" id="insight"></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-lbl">Strength &amp; speed</div>
+      <div class="chips" id="presets">
+        <button data-preset="instant">Instant</button>
+        <button data-preset="fast">Fast</button>
+        <button data-preset="strong">Strong</button>
+        <button data-preset="max">Max</button>
       </div>
     </div>
 
-    <button class="btn-primary" id="open-settings">Open Settings</button>
-    <button class="btn-secondary" id="export-data">Export Analysis Data</button>
+    <div class="actions">
+      <button class="btn-primary" id="btn-run">Pause</button>
+      <button class="btn-auto" id="btn-auto">AUTO</button>
+      <button class="btn-ghost" id="btn-restart">Restart</button>
+    </div>
 
-    <div class="shortcuts-section">
-      <div class="shortcuts-title">Keyboard Shortcuts</div>
-      <div class="shortcut-item">
-        <span class="shortcut-desc">Toggle Panel</span>
-        <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd></span>
-      </div>
-      <div class="shortcut-item">
-        <span class="shortcut-desc">Start/Stop</span>
-        <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></span>
-      </div>
-      <div class="shortcut-item">
-        <span class="shortcut-desc">Toggle Arrows</span>
-        <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd></span>
-      </div>
-      <div class="shortcut-item">
-        <span class="shortcut-desc">Toggle Eval Bar</span>
-        <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></span>
-      </div>
+    <div class="row"><span>Think time</span><b><span id="time-val">450</span> ms</b></div>
+    <input type="range" id="time" min="60" max="6000" step="40" value="450">
+
+    <div class="row"><span>Move delay</span><b><span id="delay-val">220</span> ms</b></div>
+    <input type="range" id="delay" min="0" max="1500" step="10" value="220">
+
+    <div class="toggles">
+      <label><input type="checkbox" id="t-arrows" checked> Arrows</label>
+      <label><input type="checkbox" id="t-bar" checked> Eval bar</label>
+      <label><input type="checkbox" id="t-both"> Both sides</label>
+      <label><input type="checkbox" id="t-clock" checked> Clock aware</label>
+      <label><input type="checkbox" id="t-book" checked> Opening book</label>
+      <label><input type="checkbox" id="t-coach" checked> Coach</label>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="n" id="s-moves">0</div><div class="l">Moves</div></div>
+      <div class="stat"><div class="n" id="s-games">0</div><div class="l">Games</div></div>
+      <div class="stat"><div class="n" id="s-analyses">0</div><div class="l">Analyses</div></div>
+    </div>
+
+    <div class="links">
+      <button id="btn-panel">Open panel</button>
+      <button id="btn-export">Export</button>
+      <button id="btn-resync">Resync</button>
+    </div>
+
+    <div class="keys">
+      <div class="key"><span>Toggle panel</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd></span></div>
+      <div class="key"><span>Start / pause</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></span></div>
+      <div class="key"><span>Auto play</span><span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></span></div>
+      <div class="key"><span>Arrows / eval bar</span><span><kbd>A</kbd> <kbd>E</kbd></span></div>
     </div>
   </div>
 
-  <div class="footer">
-    <div class="footer-text">Chess AI Master v2.0 - The Ultimate Chess Analysis Engine<br>Developed by MR-golem</div>
-  </div>
+  <div class="foot">Stockfish 19 NNUE · runs locally in your browser</div>
 
   <script src="popup.js"></script>
 </body>

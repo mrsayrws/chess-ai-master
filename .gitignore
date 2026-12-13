@@ -1,0 +1,6 @@
+﻿node_modules/
+.DS_Store
+Thumbs.db
+*.log
+# Large optional engine (attach to GitHub Release instead; >90MB)
+engine/stockfish-19-single.wasm
