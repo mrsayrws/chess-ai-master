@@ -45,13 +45,28 @@
     return list;
   }
 
+  function boardScore(b) {
+    var g = gameOf(b);
+    if (!g) return -1;
+    var area = 0;
+    var r = safe(function () { return b.getBoundingClientRect(); }, null);
+    if (r && r.width > 0 && r.height > 0) area = r.width * r.height;
+    var legal = 0;
+    try { legal = (g.getLegalMoves && g.getLegalMoves() || []).length; } catch (e) {}
+    var fen = '';
+    try { fen = (g.getFEN && g.getFEN()) || ''; } catch (e) {}
+    return (fen ? 1e9 : 0) + (legal ? 1e6 : 0) + area;
+  }
+
   function getBoard() {
     var list = boardElements();
-    // prefer a board that actually has a game attached
+    var best = null;
+    var bestScore = -1;
     for (var i = 0; i < list.length; i++) {
-      if (gameOf(list[i])) return list[i];
+      var s = boardScore(list[i]);
+      if (s > bestScore) { bestScore = s; best = list[i]; }
     }
-    return list[0] || null;
+    return best || list[0] || null;
   }
 
   function gameOf(board) {
@@ -63,14 +78,23 @@
   }
 
   function getGame() {
-    var boards = boardElements();
-    for (var i = 0; i < boards.length; i++) {
-      var g = gameOf(boards[i]);
-      if (g) return g;
-    }
+    var board = getBoard();
+    var g = gameOf(board);
+    if (g) return g;
     return safe(function () { return window.chesscom && window.chesscom.game; }, null) ||
       safe(function () { return window.game; }, null) ||
       null;
+  }
+
+  /* Analysis boards apply a move locally; a live/daily game must also send it
+     to chess.com's server. On those boards the API "succeeds" locally without
+     ever reaching the opponent, so they have to be driven through the site's
+     own input pipeline (real pointer events) instead. */
+  function isServerGame() {
+    var href = location.href || '';
+    if (/\/analysis|\/practice|\/library|\/explorer|\/articles|\/puzzles/.test(href)) return false;
+    if (/\/play\//.test(href) || /\/game\/live/.test(href) || /\/game\/daily/.test(href)) return true;
+    return !!document.querySelector('.clock-white, .clock-black, .clock-time-monotonic');
   }
 
   function isFlipped() {
@@ -368,17 +392,49 @@
 
   function elementAt(x, y) {
     var b = getBoard();
+    /* Our own panel / eval bar / toasts can sit above the squares. Prefer any
+       element from the hit-stack that really belongs to the board, so the
+       synthetic click still reaches chess.com's handler. */
+    var stack = safe(function () { return document.elementsFromPoint(x, y); }, []) || [];
+    for (var i = 0; i < stack.length; i++) {
+      if (b && stack[i] !== b && b.contains(stack[i])) return stack[i];
+    }
     var el = safe(function () { return document.elementFromPoint(x, y); }, null);
     if (!el) return b;
-    /* The extension's own panel / eval bar can cover part of the board.
-       Those overlays must never swallow a synthetic click: fall back to the
-       board element itself, which resolves the square from the coordinates. */
     if (b && !b.contains(el)) return b;
     return el;
   }
 
+  function pieceElementAt(sq) {
+    var b = getBoard();
+    if (!b) return null;
+    var idx = FILES.indexOf(sq.charAt(0));
+    if (idx < 0) return null;
+    var cls = 'square-' + (idx + 1) + sq.charAt(1);
+    return safe(function () { return b.querySelector('.piece.' + cls); }, null) ||
+      safe(function () { return b.querySelector('.' + cls); }, null);
+  }
+
   function domClick(sq) {
     var p = squarePoint(sq);
+    /* chess.com positions every piece as an absolutely placed `.piece
+       .square-<file><rank>` node, which is a much steadier target than a
+       coordinate lookup (it survives board padding, zoom and our own
+       overlays). Only empty target squares need the coordinate fallback. */
+    var direct = pieceElementAt(sq);
+    if (direct) {
+      var dr = direct.getBoundingClientRect();
+      var dx = dr.left + dr.width / 2;
+      var dy = dr.top + dr.height / 2;
+      fire(direct, 'pointerover', dx, dy, 0);
+      fire(direct, 'mouseover', dx, dy, 0);
+      fire(direct, 'pointerdown', dx, dy, 1);
+      fire(direct, 'mousedown', dx, dy, 1);
+      fire(direct, 'pointerup', dx, dy, 0);
+      fire(direct, 'mouseup', dx, dy, 0);
+      fire(direct, 'click', dx, dy, 0);
+      return true;
+    }
     if (!p) return false;
     var el = elementAt(p.x, p.y);
     fire(el, 'pointerover', p.x, p.y, 0);
@@ -558,8 +614,8 @@
     domClick(p.from);
     setTimeout(function () {
       domClick(p.to);
-      if (p.promotion) setTimeout(function () { clickPromotion(p.promotion); }, 90);
-    }, 70);
+      if (p.promotion) setTimeout(function () { clickPromotion(p.promotion); }, 220);
+    }, 110);
     return true;
   }
 
@@ -567,7 +623,7 @@
     var p = parseUci(uci);
     if (!p) return false;
     domDrag(p.from, p.to);
-    if (p.promotion) setTimeout(function () { clickPromotion(p.promotion); }, 150);
+    if (p.promotion) setTimeout(function () { clickPromotion(p.promotion); }, 220);
     return true;
   }
 
@@ -578,13 +634,26 @@
     var p = parseUci(uci);
     if (!p) return { ok: false, error: 'bad-uci', fen: beforeFen };
 
-    var strategies = [
-      { name: 'api', run: function () { return attemptApi(uci, expectedFen, beforeFen); } },
-      { name: 'api-legal', run: function () { return attemptApiLegal(uci); } },
-      { name: 'api-noanim', run: function () { return attemptInfinite(uci); } },
-      { name: 'click', run: function () { return attemptClick(uci); } },
-      { name: 'drag', run: function () { return attemptDrag(uci); } }
-    ];
+    var server = isServerGame();
+    var strategies = server
+      ? [
+          // On a live/daily board game.move() only rewrites the local model:
+          // the opponent never receives it. Let chess.com's own input handler
+          // validate and send the move instead.
+          { name: 'click', run: function () { return attemptClick(uci); } },
+          { name: 'drag', run: function () { return attemptDrag(uci); } },
+          { name: 'click-again', run: function () { return attemptClick(uci); } }
+        ]
+      : [
+          { name: 'api', run: function () { return attemptApi(uci, expectedFen, beforeFen); } },
+          { name: 'api-legal', run: function () { return attemptApiLegal(uci); } },
+          { name: 'api-noanim', run: function () { return attemptInfinite(uci); } },
+          { name: 'click', run: function () { return attemptClick(uci); } },
+          { name: 'drag', run: function () { return attemptDrag(uci); } }
+        ];
+
+    var rounds = server ? 8 : 4;
+    var gap = server ? 260 : 140;
 
     for (var i = 0; i < strategies.length; i++) {
       var s = strategies[i];
@@ -592,10 +661,10 @@
       try { started = s.run(); } catch (e) { started = false; }
       if (!started) continue;
       // give the site time to apply + animate
-      for (var w = 0; w < 4; w++) {
-        await wait(w === 0 ? 120 : 140);
+      for (var w = 0; w < rounds; w++) {
+        await wait(w === 0 ? 140 : gap);
         if (moved(expectedFen, beforeFen)) {
-          return { ok: true, via: s.name, fen: getFEN(), before: beforeFen };
+          return { ok: true, via: s.name, fen: getFEN(), before: beforeFen, server: server };
         }
       }
     }
@@ -604,13 +673,14 @@
        longer than a local analysis board to be reflected. Wait a little
        longer before reporting failure, so the caller never retries a move
        that is still in flight (which would play twice). */
-    for (var g = 0; g < 10; g++) {
-      await wait(200);
+    var late = server ? 20 : 10;
+    for (var g = 0; g < late; g++) {
+      await wait(server ? 250 : 200);
       if (moved(expectedFen, beforeFen)) {
-        return { ok: true, via: 'late', fen: getFEN(), before: beforeFen };
+        return { ok: true, via: 'late', fen: getFEN(), before: beforeFen, server: server };
       }
     }
-    return { ok: false, error: 'not-applied', fen: getFEN(), before: beforeFen };
+    return { ok: false, error: 'not-applied', fen: getFEN(), before: beforeFen, server: server };
   }
 
   /* --------------------------- messaging ---------------------------- */
@@ -628,7 +698,8 @@
           via: res.via || null,
           error: res.error || null,
           fen: res.fen || null,
-          before: res.before || null
+          before: res.before || null,
+          server: !!res.server
         });
       }).catch(function (e) {
         post('CHESS_PLAY_RESULT', { id: d.id, ok: false, error: String(e && e.message || e) });

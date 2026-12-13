@@ -1389,7 +1389,7 @@
     setStatus('Playing ' + played.san);
     queueRender();
 
-    bridge.play(played.uci, expectedFen, 9000).then(function (res) {
+    bridge.play(played.uci, expectedFen, 16000).then(function (res) {
       app.pendingPlay = null;
       if (res && res.ok) {
         app.playedKey = key;
@@ -1615,7 +1615,7 @@
       '<div class="cai-hdr" id="cai-hdr">' +
         '<div class="cai-logo">&#9822;</div>' +
         '<div class="cai-head">' +
-          '<div class="cai-title">Chess AI Master <span class="cai-ver">v5.1.1</span></div>' +
+          '<div class="cai-title">Chess AI Master <span class="cai-ver">v5.1.2</span></div>' +
           '<div class="cai-sub"><span class="cai-dot" id="cai-dot"></span><span id="cai-status">Starting…</span></div>' +
         '</div>' +
         '<div class="cai-hbtns">' +

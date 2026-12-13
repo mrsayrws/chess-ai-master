@@ -1,4 +1,4 @@
-# Chess AI Master v5.1.1
+# Chess AI Master v5.1.2
 
 <p align="center">
   <img src="docs/images/banner.svg" alt="Chess AI Master - Stockfish 19 NNUE for Chess.com" width="100%">
@@ -30,6 +30,20 @@ best-move arrows on the board, and can play for you fast enough that it never st
 ## Designed by the Egyptian
 
 **Designed and built by the Egyptian developer [MR Sayrws (@mrsayrws)](https://github.com/mrsayrws).**
+
+---
+
+## What's fixed in v5.1.2 - live games
+
+On a real online game (not the analysis board) the panel could report *"Played ..."* while the opponent never received the move and chess.com kept waiting for you. The cause:  + "oard.game.move()" +  is only the **local board model** - it redraws your own screen but never goes through chess.com's input pipeline, so nothing reaches the server.
+
+- **Live and daily games are driven through chess.com's own input pipeline.** On any  + "/play/..., /game/live/... or /game/daily/..." +  board the extension now sends real pointer events (select the piece, then the target square, with a drag fallback). The site validates the move, sends it, and the opponent sees it - exactly as if you had clicked it yourself.
+- **Analysis boards keep the fast local API**, so study and analysis stay instant.
+- **Flip-proof targeting**: the source piece is located by its own  + ".piece.square-<file><rank>" +  node instead of by screen coordinates, and target-square maths was verified against a flipped board. Playing black on a mirrored board now injects the right squares.
+- **Robust board picking** when a page hosts more than one board element.
+- **No fake success**: a move that only changed the local model can no longer be reported as played, and the in-flight window on live games is longer (up to ~5 s), so a move is never sent twice.
+
+> Already stuck from an older version (your move shows locally but the site still says "Your move")? Reload the game page once - chess.com resyncs from the server - then continue with v5.1.2.
 
 ---
 
