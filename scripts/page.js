@@ -124,7 +124,8 @@
     return null;
   }
 
-  function normalizeSquare(v) {    if (typeof v === 'string') return v.slice(0, 2).toLowerCase();
+  function normalizeSquare(v) {
+    if (typeof v === 'string') return v.slice(0, 2).toLowerCase();
     if (typeof v === 'number') {
       // chess.com sometimes uses 0..63 (a8 = 0)
       var f = v % 8, r = 7 - Math.floor(v / 8);
