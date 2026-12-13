@@ -1,4 +1,4 @@
-# Chess AI Master v5.1
+# Chess AI Master v5.1.1
 
 <p align="center">
   <img src="docs/images/banner.svg" alt="Chess AI Master - Stockfish 19 NNUE for Chess.com" width="100%">
@@ -30,6 +30,26 @@ best-move arrows on the board, and can play for you fast enough that it never st
 ## Designed by the Egyptian
 
 **Designed and built by the Egyptian developer [MR Sayrws (@mrsayrws)](https://github.com/mrsayrws).**
+
+---
+
+## What's fixed in v5.1.1
+
+A reliability-only release. Nothing was removed, no strength was lost.
+
+- **The engine now actually boots on Chess.com.** Chrome refuses to construct a Web Worker from a
+  `chrome-extension://` URL while the code runs with the page's origin (which is the case for every
+  content script). The first boot strategy threw a `SecurityError` synchronously, which killed the
+  whole fallback chain, so the panel sat on "Loading engine…" forever and only book moves were played.
+  The worker is now always inlined into a blob first (bundle + wasm are web-accessible), and any
+  synchronous failure becomes a rejected promise so the next source is still tried.
+- **Live and bot boards report their colour as `1` / `2`, not `'w'` / `'b'`.** Colour is now
+  normalised everywhere (`'w'`, `'white'`, `1` → white; `'b'`, `'black'`, `2` → black), so
+  auto-play always knows which side it owns, even when the board is flipped.
+- **Injection is verified, never assumed.** A strategy that throws is no longer reported as success,
+  the extension's own panel can no longer swallow a synthetic click, and a move still in flight on the
+  live server is given time to land before it is retried — so a move is never played twice.
+- **Visible engine source**, plus a small support handle (`window.__caiDebug`) used by smoke tests.
 
 ---
 

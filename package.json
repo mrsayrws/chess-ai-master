@@ -1,6 +1,6 @@
 {
   "name": "chess-ai-master",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "Stockfish 19 NNUE analysis and auto-play for Chess.com, with verified legal moves.",
   "main": "scripts/main.js",
   "scripts": {
@@ -10,14 +10,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/MR-golem/chesscheat.git"
+    "url": "git+https://github.com/mrsayrws/chess-ai-master.git"
   },
   "author": "MR-golem <dontosintme69@gmail.com>",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/MR-golem/chesscheat/issues"
+    "url": "https://github.com/mrsayrws/chess-ai-master/issues"
   },
-  "homepage": "https://github.com/MR-golem/chesscheat#readme",
+  "homepage": "https://github.com/mrsayrws/chess-ai-master#readme",
   "keywords": [
     "chess",
     "analysis",

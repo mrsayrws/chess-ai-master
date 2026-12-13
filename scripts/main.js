@@ -573,8 +573,8 @@
       list.push({ label: 'Stockfish 19 full NNUE', url: full, bootTimeout: 90000, readyTimeout: 60000, local: true, full: true });
     }
     if (lite) {
-      list.push({ label: 'Stockfish 19 Lite (local)', url: lite, bootTimeout: 12000, readyTimeout: 12000, local: true });
-      list.push({ label: 'Stockfish 19 Lite (blob)', url: lite, blob: true, bootTimeout: 9000, readyTimeout: 9000 });
+      list.push({ label: 'Stockfish 19 Lite (local)', url: lite, bootTimeout: 25000, readyTimeout: 12000, local: true });
+      list.push({ label: 'Stockfish 19 Lite (blob)', url: lite, blob: true, bootTimeout: 25000, readyTimeout: 12000 });
     }
     var cc = chessComEngineUrls();
     for (var i = 0; i < cc.length; i++) {
@@ -1615,7 +1615,7 @@
       '<div class="cai-hdr" id="cai-hdr">' +
         '<div class="cai-logo">&#9822;</div>' +
         '<div class="cai-head">' +
-          '<div class="cai-title">Chess AI Master <span class="cai-ver">v5.1</span></div>' +
+          '<div class="cai-title">Chess AI Master <span class="cai-ver">v5.1.1</span></div>' +
           '<div class="cai-sub"><span class="cai-dot" id="cai-dot"></span><span id="cai-status">Starting…</span></div>' +
         '</div>' +
         '<div class="cai-hbtns">' +
@@ -2761,4 +2761,17 @@
       setTimeout(function () { scheduleSearch(0, true); }, 700);
     }
   }, 800);
+
+  /* Support / smoke-test handle. It exposes no privileges: only references to
+     the already-running objects in this isolated world. */
+  try {
+    window.__caiDebug = {
+      app: app,
+      bridge: bridge,
+      get settings() { return settings; },
+      scheduleSearch: scheduleSearch,
+      maybeAutoPlay: maybeAutoPlay,
+      startEngine: startEngine
+    };
+  } catch (e) {}
 })();

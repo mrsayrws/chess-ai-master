@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chess AI Master â€” Stockfish 19 for Chess.com</title>
+  <title>Chess AI Master — Stockfish 19 for Chess.com</title>
   <meta name="description" content="Chess AI Master is a browser extension that runs Stockfish 19 NNUE locally on Chess.com with live arrows, coach, threat radar, and safe legal-move auto play. Designed by the Egyptian mrsayrws.">
-  <meta property="og:title" content="Chess AI Master v5.1">
+  <meta property="og:title" content="Chess AI Master v5.1.1">
   <meta property="og:description" content="Stockfish 19 NNUE on Chess.com. Every move proven legal. Never freezes.">
   <meta property="og:image" content="https://mrsayrws.github.io/chess-ai-master/images/banner.svg">
   <link rel="icon" href="images/icon.png">
@@ -78,7 +78,7 @@
 <body>
   <div class="wrap">
     <nav class="nav">
-      <div class="brand"><div class="pawn">â™Ÿ</div> Chess AI Master <small>v5.1</small></div>
+      <div class="brand"><div class="pawn">♟</div> Chess AI Master <small>v5.1.1</small></div>
       <div class="nav-links">
         <a href="#features">Features</a>
         <a href="#screenshots">Screenshots</a>
@@ -89,7 +89,7 @@
 
     <header class="hero">
       <div>
-        <span class="eyebrow">STOCKFISH 19 NNUE â€¢ LOCAL â€¢ MV3</span>
+        <span class="eyebrow">STOCKFISH 19 NNUE • LOCAL • MV3</span>
         <h1>Play smarter on Chess.com.<br><span class="gold">Never freeze. Never blunder illegally.</span></h1>
         <p class="lead">Chess AI Master runs <strong>Stockfish 19 NNUE</strong> right inside your browser for Chess.com. It reads the live board, shows the best move with arrows, coaches your play, and can auto-play fast &mdash; while proving every move is legal before it touches the board.</p>
         <div class="cta">
@@ -114,12 +114,12 @@
       <h2 class="section-title">Built to be strong, fast, and safe</h2>
       <p class="section-sub">The engine is powerful, but the rules core is the real boss: no empty move, no illegal move, no hanging search.</p>
       <div class="grid">
-        <div class="card"><div class="icon">â™ž</div><h3>Stockfish 19 NNUE</h3><p>Real Stockfish 19 (Lite bundled, Full NNUE optional) runs locally in WebAssembly. MultiPV lines, configurable depth/movetime, and strength-first time use.</p></div>
-        <div class="card"><div class="icon">ðŸ“–</div><h3>Verified Opening Book</h3><p>44 trusted opening lines (308 positions) played instantly. Every book move is checked by the rules core and by Chess.com legal moves before it is played.</p></div>
-        <div class="card"><div class="icon">ðŸ›¡</div><h3>Every Move Proven Legal</h3><p>A built-in perft-verified rules engine validates every candidate move, verifies board change, and falls back to a safe legal move if anything goes wrong.</p></div>
-        <div class="card"><div class="icon">âš¡</div><h3>Never Freezes</h3><p>Watchdog, hard timeout, stall stop, worker restart, and a rescue path that always plays a safe legal move. A slow search is never killed early.</p></div>
-        <div class="card"><div class="icon">ðŸ§ </div><h3>Coach + Threat Radar</h3><p>Grades moves (Best / Inaccuracy / Mistake / Blunder), shows hanging pieces, and explains the position in a clear insight bar.</p></div>
-        <div class="card"><div class="icon">ðŸŽ¯</div><h3>Precompute on Opponent Time</h3><p>Thinks during the opponent's turn and plays the prepared reply instantly when the predicted move happens. Fast and strong.</p></div>
+        <div class="card"><div class="icon">♞</div><h3>Stockfish 19 NNUE</h3><p>Real Stockfish 19 (Lite bundled, Full NNUE optional) runs locally in WebAssembly. MultiPV lines, configurable depth/movetime, and strength-first time use.</p></div>
+        <div class="card"><div class="icon">📖</div><h3>Verified Opening Book</h3><p>44 trusted opening lines (308 positions) played instantly. Every book move is checked by the rules core and by Chess.com legal moves before it is played.</p></div>
+        <div class="card"><div class="icon">🛡</div><h3>Every Move Proven Legal</h3><p>A built-in perft-verified rules engine validates every candidate move, verifies board change, and falls back to a safe legal move if anything goes wrong.</p></div>
+        <div class="card"><div class="icon">⚡</div><h3>Never Freezes</h3><p>Watchdog, hard timeout, stall stop, worker restart, and a rescue path that always plays a safe legal move. A slow search is never killed early.</p></div>
+        <div class="card"><div class="icon">🧠</div><h3>Coach + Threat Radar</h3><p>Grades moves (Best / Inaccuracy / Mistake / Blunder), shows hanging pieces, and explains the position in a clear insight bar.</p></div>
+        <div class="card"><div class="icon">🎯</div><h3>Precompute on Opponent Time</h3><p>Thinks during the opponent's turn and plays the prepared reply instantly when the predicted move happens. Fast and strong.</p></div>
       </div>
     </section>
 
@@ -154,13 +154,13 @@
         </div>
         <div class="card">
           <h3>For maximum strength</h3>
-<pre>Preset        â†’ Max
-Engine        â†’ Stockfish 19 full NNUE
-MultiPV       â†’ 3
-Precompute    â†’ On
-Strength firstâ†’ On
-Clock aware   â†’ On
-Limit Elo     â†’ Off</pre>
+<pre>Preset        → Max
+Engine        → Stockfish 19 full NNUE
+MultiPV       → 3
+Precompute    → On
+Strength first→ On
+Clock aware   → On
+Limit Elo     → Off</pre>
           <p style="margin-top:14px;color:#cfdbc3;">The Full NNUE engine file (<code>stockfish-19-single.wasm</code>) is provided as a release asset because of its size. The Lite engine is bundled and works out of the box.</p>
         </div>
       </div>
@@ -176,7 +176,7 @@ Limit Elo     â†’ Off</pre>
       <div class="credit">
         <div>
           <h3>Designed by the Egyptian</h3>
-          <p>Built with pride by <span class="sig">MR Sayrws</span> â€” the Egyptian developer behind Chess AI Master.</p>
+          <p>Built with pride by <span class="sig">MR Sayrws</span> — the Egyptian developer behind Chess AI Master.</p>
         </div>
         <div>
           <a class="btn primary" href="https://github.com/mrsayrws" target="_blank" rel="noopener">github.com/mrsayrws</a>
@@ -185,7 +185,7 @@ Limit Elo     â†’ Off</pre>
     </section>
 
     <footer class="footer">
-      <div>Chess AI Master v5.1.0 Â· <a href="https://github.com/mrsayrws/chess-ai-master">Source</a> Â· <a href="https://github.com/mrsayrws/chess-ai-master/releases">Releases</a> Â· <a href="https://github.com/mrsayrws/chess-ai-master/blob/main/LICENSE">License</a></div>
+      <div>Chess AI Master v5.1.1 · <a href="https://github.com/mrsayrws/chess-ai-master">Source</a> · <a href="https://github.com/mrsayrws/chess-ai-master/releases">Releases</a> · <a href="https://github.com/mrsayrws/chess-ai-master/blob/main/LICENSE">License</a></div>
       <div style="margin-top:8px;">Made for Chess.com analysis. Stockfish is a trademark of the Stockfish project.</div>
     </footer>
   </div>

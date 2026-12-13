@@ -77,8 +77,10 @@
     var b = getBoard();
     if (!b) return false;
     if (b.classList && b.classList.contains('flipped')) return true;
-    return safe(function () { return b.game && b.game.getOrientation && b.game.getOrientation() === 'black'; }, false) ||
-      safe(function () { return b.game && b.game.getOrientation && b.game.getOrientation() === 'b'; }, false);
+    var o = safe(function () { return b.game && b.game.getOrientation && b.game.getOrientation(); }, null);
+    if (o === 'black' || o === 'b' || o === 2) return true;
+    o = safe(function () { return b.getOrientation && b.getOrientation(); }, null);
+    return o === 'black' || o === 'b' || o === 2;
   }
 
   function getOrientation() {
@@ -103,8 +105,26 @@
     return null;
   }
 
-  function normalizeSquare(v) {
-    if (typeof v === 'string') return v.slice(0, 2).toLowerCase();
+  /* chess.com speaks several dialects for colour: 'w'/'b', 'white'/'black'
+     and the internal numeric codes 1 (white) / 2 (black). Normalise them all,
+     otherwise a live/bot board reports no playing colour and auto-play has to
+     guess from the board orientation (wrong whenever the board is flipped). */
+  function normColor(v) {
+    if (v === 1) return 'w';
+    if (v === 2) return 'b';
+    if (typeof v === 'string') {
+      var s = v.toLowerCase();
+      if (s === 'w' || s === 'white' || s === '1') return 'w';
+      if (s === 'b' || s === 'black' || s === '2') return 'b';
+    }
+    if (v && typeof v === 'object') {
+      if (typeof v.color !== 'undefined') return normColor(v.color);
+      if (typeof v.value !== 'undefined') return normColor(v.value);
+    }
+    return null;
+  }
+
+  function normalizeSquare(v) {    if (typeof v === 'string') return v.slice(0, 2).toLowerCase();
     if (typeof v === 'number') {
       // chess.com sometimes uses 0..63 (a8 = 0)
       var f = v % 8, r = 7 - Math.floor(v / 8);
@@ -154,11 +174,21 @@
     var g = getGame();
     if (g) {
       var c = safe(function () { return g.getPlayingAs && g.getPlayingAs(); }, null);
-      if (c === 'w' || c === 'b') return c;
-      if (c === 'white') return 'w';
-      if (c === 'black') return 'b';
+      var n = normColor(c);
+      if (n) return n;
       c = safe(function () { return g.getPlayerColor && g.getPlayerColor(); }, null);
-      if (c === 'w' || c === 'b') return c;
+      n = normColor(c);
+      if (n) return n;
+    }
+    /* Last resort: the board's own "player is" widget, which is the exact
+       element chess.com highlights for the side you control. */
+    var me = document.querySelector('[data-player-color], .board-player-you [data-color], .player-you [data-color]');
+    if (me) {
+      var d = me.getAttribute('data-player-color') || me.getAttribute('data-color');
+      var dn = normColor(d);
+      if (dn) return dn;
+      if (me.classList.contains('white') || me.classList.contains('w')) return 'w';
+      if (me.classList.contains('black') || me.classList.contains('b')) return 'b';
     }
     return null;
   }
@@ -336,8 +366,14 @@
   }
 
   function elementAt(x, y) {
+    var b = getBoard();
     var el = safe(function () { return document.elementFromPoint(x, y); }, null);
-    return el || getBoard();
+    if (!el) return b;
+    /* The extension's own panel / eval bar can cover part of the board.
+       Those overlays must never swallow a synthetic click: fall back to the
+       board element itself, which resolves the square from the coordinates. */
+    if (b && !b.contains(el)) return b;
+    return el;
   }
 
   function domClick(sq) {
@@ -482,7 +518,7 @@
     if (p.promotion) plain.promotion = p.promotion;
 
     // (a) plain API call, cheapest and closest to a human move
-    try { game.move(plain); } catch (e) {}
+    try { game.move(plain); } catch (e) { return false; }
     return true;
   }
 
@@ -560,6 +596,17 @@
         if (moved(expectedFen, beforeFen)) {
           return { ok: true, via: s.name, fen: getFEN(), before: beforeFen };
         }
+      }
+    }
+
+    /* A move that went through chess.com's live server can take noticeably
+       longer than a local analysis board to be reflected. Wait a little
+       longer before reporting failure, so the caller never retries a move
+       that is still in flight (which would play twice). */
+    for (var g = 0; g < 10; g++) {
+      await wait(200);
+      if (moved(expectedFen, beforeFen)) {
+        return { ok: true, via: 'late', fen: getFEN(), before: beforeFen };
       }
     }
     return { ok: false, error: 'not-applied', fen: getFEN(), before: beforeFen };

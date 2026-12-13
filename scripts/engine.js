@@ -107,13 +107,23 @@
     var tryNext = function () {
       if (index >= self.sources.length) {
         self._booting = false;
+        self._bootPromise = null;
         self.failed = true;
         self.onStatus({ state: 'error', label: 'No engine available' });
         return Promise.reject(new Error('no-engine'));
       }
       var src = self.sources[index++];
       self.onStatus({ state: 'booting', label: src.label || src.url || 'engine' });
-      return self._spawn(src).then(function () {
+      var attempt;
+      try {
+        attempt = self._spawn(src);
+      } catch (e) {
+        /* A synchronous throw (e.g. the page refuses to construct the
+           worker) must never abort the whole boot chain: turn it into a
+           rejected promise so the next source is tried. */
+        attempt = Promise.reject(e);
+      }
+      return attempt.then(function () {
         return self._handshake(src);
       }).then(function () {
         self.ready = true;
@@ -136,7 +146,7 @@
       });
     };
 
-    this._bootPromise = tryNext();
+    this._bootPromise = Promise.resolve().then(tryNext);
     return this._bootPromise;
   };
 
@@ -147,11 +157,19 @@
        script is inlined into a blob (the CSP-friendly path), "next to" no
        longer resolves, so the build is told the wasm URL through the hash —
        stockfish.js reads location.hash[0] as the wasm path. */
-    var wasmUrl = src.wasm || String(src.url || '').replace(/\.js(\?[^#]*)?$/i, '.wasm');
+    var srcUrl = String(src.url || '');
+    var wasmUrl = src.wasm || srcUrl.replace(/\.js(\?[^#]*)?$/i, '.wasm');
 
-    function makeWorker() {
-      if (!src.blob) return Promise.resolve({ worker: new Worker(src.url), blobUrl: null });
-      return fetch(src.url).then(function (r) {
+    function sameOrigin(url) {
+      try {
+        return new URL(url, location.href).origin === location.origin;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function blobWorker() {
+      return fetch(srcUrl).then(function (r) {
         if (!r.ok) throw new Error('engine fetch ' + r.status);
         return r.text();
       }).then(function (text) {
@@ -160,6 +178,24 @@
         return { worker: new Worker(target), blobUrl: blobUrl };
       });
     }
+
+    function makeWorker() {
+      /* Chrome refuses to construct a Worker from a chrome-extension:// URL
+         while the code runs with the page's origin (content scripts), even
+         when the file is web-accessible. Same-origin engine scripts are
+         started directly; anything else is fetched and inlined into a blob
+         worker first. */
+      var crossOrigin = !sameOrigin(srcUrl);
+      if (!src.blob && !crossOrigin) {
+        try {
+          return Promise.resolve({ worker: new Worker(srcUrl), blobUrl: null });
+        } catch (e) {
+          /* fall through to the blob strategy */
+        }
+      }
+      return blobWorker();
+    }
+
 
     self._destroyWorker();
 
